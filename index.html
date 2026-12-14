@@ -455,14 +455,14 @@
           <h2>Откуда отправление</h2>
           <div class="route-choice">
             <label class="choice">
-              <input type="radio" name="direction" value="minsk" checked />
-              Из Минска
+              <input type="radio" name="direction" value="brest" checked />
+              Из Бреста
               <span class="sub">→ Варшава</span>
             </label>
             <label class="choice">
               <input type="radio" name="direction" value="warsaw" />
               Из Варшавы
-              <span class="sub">→ Минск</span>
+              <span class="sub">→ Брест</span>
             </label>
           </div>
         </div>
@@ -677,8 +677,8 @@ Netto BY: 9.45</textarea>
   <script>
     /* Направления: потом можете поправить тексты станций под себя */
     const ROUTES = {
-      minsk: {
-        fromPlace: "МИНСК Центральный автовокзал",
+      brest: {
+        fromPlace: "БРЕСТ автовокзал",
         toPlace: "ВАРШАВА Dworzec Zachodni",
         depTime: "08:30",
         arrTime: "20:00",
@@ -686,7 +686,7 @@ Netto BY: 9.45</textarea>
       },
       warsaw: {
         fromPlace: "ВАРШАВА Dworzec Zachodni",
-        toPlace: "МИНСК Центральный автовокзал",
+        toPlace: "БРЕСТ автовокзал",
         depTime: "09:00",
         arrTime: "21:30",
         tripNo: "2",
@@ -782,11 +782,11 @@ Netto BY: 9.45</textarea>
 
     function selectedDirection() {
       const el = form.querySelector('input[name="direction"]:checked');
-      return el ? el.value : "minsk";
+      return el ? el.value : "brest";
     }
 
     function applyDirection(dir) {
-      const route = ROUTES[dir] || ROUTES.minsk;
+      const route = ROUTES[dir] || ROUTES.brest;
       form.fromPlace.value = route.fromPlace;
       form.toPlace.value = route.toPlace;
       form.depTime.value = route.depTime;
@@ -875,7 +875,7 @@ Netto BY: 9.45</textarea>
     form.depDate.value = todayISO();
     form.saleDate.value = todayISO();
     form.saleTime.value = nowTime();
-    applyDirection("minsk");
+    applyDirection("brest");
     assignNewNumber();
 
     form.addEventListener("input", render);
