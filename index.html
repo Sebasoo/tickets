@@ -16,7 +16,7 @@
       --border: rgba(0, 0, 0, 0.12);
       --safe-b: env(safe-area-inset-bottom, 0px);
       --safe-t: env(safe-area-inset-top, 0px);
-      --bar-h: 58px;
+      --bar-h: 112px;
     }
 
     * { box-sizing: border-box; }
@@ -254,6 +254,7 @@
       bottom: 0;
       width: min(380px, 100%);
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       padding: 10px 12px calc(10px + var(--safe-b));
       background: color-mix(in srgb, var(--panel) 92%, transparent);
@@ -273,17 +274,28 @@
       min-height: 44px;
     }
 
+    button.btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
     .btn-print {
       background: var(--accent);
       color: #fff;
-      flex: 1.4;
+      flex: 1 1 calc(50% - 4px);
+    }
+
+    .btn-pdf {
+      background: #0f6b4c;
+      color: #fff;
+      flex: 1 1 calc(50% - 4px);
     }
 
     .btn-secondary {
       background: #fff;
       border: 1px solid #c8c4bc;
       color: #222;
-      flex: 1;
+      flex: 1 1 100%;
     }
 
     .preview-wrap {
@@ -632,6 +644,7 @@ Netto BY: 9.45</textarea>
 
   <div class="actions">
     <button type="button" class="btn btn-print" id="btnPrint">Печать</button>
+    <button type="button" class="btn btn-pdf" id="btnPdf">Скачать PDF</button>
     <button type="button" class="btn btn-secondary" id="btnNewTicket">Новый билет</button>
   </div>
 
@@ -688,6 +701,7 @@ Netto BY: 9.45</textarea>
     </div>
   </template>
 
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script>
     /* Направления: потом можете поправить тексты станций под себя */
     const ROUTES = {
@@ -933,6 +947,63 @@ Netto BY: 9.45</textarea>
     }
 
     document.getElementById("btnPrint").addEventListener("click", doPrint);
+
+    async function doDownloadPdf() {
+      const btn = document.getElementById("btnPdf");
+      if (!window.html2pdf) {
+        alert("Библиотека PDF не загрузилась. Проверьте интернет и обновите страницу.");
+        return;
+      }
+
+      markTicketUsed();
+      setMobileView("preview");
+
+      const sheet = document.getElementById("sheet");
+      const ticketNo = form.ticketNo.value || "bilet";
+      const prevTransform = previewScale.style.transform;
+      const prevScale = previewScale.style.getPropertyValue("--sheet-scale");
+
+      btn.disabled = true;
+      btn.textContent = "Создаём PDF…";
+
+      // убираем масштаб превью, иначе PDF будет обрезан
+      previewScale.style.transform = "none";
+      previewScale.style.setProperty("--sheet-scale", "1");
+
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 80)));
+
+      try {
+        await window
+          .html2pdf()
+          .set({
+            margin: [8, 8, 8, 8],
+            filename: `bilet-${ticketNo}.pdf`,
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: "#ffffff",
+              logging: false,
+            },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+            pagebreak: { mode: ["css", "legacy"] },
+          })
+          .from(sheet)
+          .save();
+
+        assignNewNumber();
+      } catch (_) {
+        alert("Не удалось сохранить PDF. Попробуйте ещё раз или используйте Печать → Сохранить как PDF.");
+      } finally {
+        previewScale.style.transform = prevTransform;
+        if (prevScale) previewScale.style.setProperty("--sheet-scale", prevScale);
+        else scalePreview();
+        btn.disabled = false;
+        btn.textContent = "Скачать PDF";
+      }
+    }
+
+    document.getElementById("btnPdf").addEventListener("click", doDownloadPdf);
 
     window.addEventListener("beforeprint", () => {
       setMobileView("preview");
