@@ -332,6 +332,18 @@
       border: 1px solid #000;
       margin-bottom: 10px;
       page-break-inside: avoid;
+      position: relative;
+    }
+
+    .ticket-online {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-bottom: 1px solid #999;
+      padding: 4px 8px;
+      margin: 0;
     }
 
     .ticket-top {
@@ -603,7 +615,7 @@
           </div>
           <div class="field">
             <label for="pageSub">Подзаголовок / сайт</label>
-            <input id="pageSub" name="pageSub" value="" />
+            <input id="pageSub" name="pageSub" value="Онлайн-билет" />
           </div>
           <div class="field">
             <label for="carrierName">Перевозчик</label>
@@ -651,6 +663,7 @@
 
   <template id="ticketTpl">
     <div class="ticket">
+      <p class="ticket-online">Онлайн</p>
       <div class="ticket-top">
         <div class="col">
           <p class="lbl">Перевозчик:</p>
