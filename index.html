@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a4d7c" />
+  <title>Конструктор билета на автобус</title>
+  <style>
+    :root {
+      --ink: #111;
+      --muted: #555;
+      --bg: #e8e6e1;
+      --panel: #f7f5f0;
+      --accent: #1a4d7c;
+      --accent-soft: #e8eef4;
+      --border: rgba(0, 0, 0, 0.12);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
+      --bar-h: 58px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) 1fr;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .mobile-tabs {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: calc(6px + var(--safe-t)) 10px 6px;
+      gap: 6px;
+    }
+
+    .mobile-tabs button {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 10px;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 650;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .mobile-tabs button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 18px 16px calc(24px + var(--bar-h) + var(--safe-b));
+      overflow-y: auto;
+      max-height: 100vh;
+      max-height: 100dvh;
+      position: sticky;
+      top: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel h1 {
+      font-size: 1.12rem;
+      margin: 0 0 4px;
+      font-weight: 700;
+    }
+
+    .panel .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    .badge-no {
+      flex-shrink: 0;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .group {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .group h2 {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 10px;
+      font-weight: 650;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      margin: 0 0 4px;
+      color: #333;
+    }
+
+    .field { margin-bottom: 10px; }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #c8c4bc;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 16px;
+      background: #fff;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23555' d='M1.1 0.8L6 5.7 10.9.8 12 1.9 6 7.9 0 1.9z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 34px;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      border-color: var(--accent);
+    }
+
+    input[readonly] { background: #f0eee8; color: #333; }
+    textarea { resize: vertical; min-height: 64px; line-height: 1.35; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .route-choice {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .route-choice label.choice {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      margin: 0;
+      padding: 14px 12px;
+      border: 2px solid #c8c4bc;
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      min-height: 72px;
+    }
+
+    .route-choice label.choice span.sub {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .route-choice input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .route-choice label.choice:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .route-choice label.choice:has(input:checked) span.sub {
+      color: color-mix(in srgb, var(--accent) 75%, #000);
+    }
+
+    .ticket-no-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .ticket-no-row .btn-icon {
+      height: 44px;
+      padding: 0 14px;
+      white-space: nowrap;
+    }
+
+    details.company-block {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    details.company-block > summary {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 650;
+      cursor: pointer;
+      list-style: none;
+      padding: 4px 0 8px;
+    }
+
+    details.company-block > summary::-webkit-details-marker { display: none; }
+    details.company-block > summary::after {
+      content: " ▾";
+      font-size: 0.85em;
+    }
+    details.company-block[open] > summary::after { content: " ▴"; }
+
+    .actions {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: min(380px, 100%);
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px calc(10px + var(--safe-b));
+      background: color-mix(in srgb, var(--panel) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      z-index: 30;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 650;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .btn-print {
+      background: var(--accent);
+      color: #fff;
+      flex: 1.4;
+    }
+
+    .btn-secondary {
+      background: #fff;
+      border: 1px solid #c8c4bc;
+      color: #222;
+      flex: 1;
+    }
+
+    .preview-wrap {
+      padding: 24px 20px calc(24px + var(--safe-b));
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow: auto;
+    }
+
+    .preview-scale {
+      width: 210mm;
+      transform-origin: top center;
+    }
+
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #fff;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+      padding: 12mm 14mm 10mm;
+      color: #000;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .sheet-header { text-align: center; margin-bottom: 6px; }
+    .sheet-header .title { font-size: 18px; font-weight: 700; margin: 0; }
+    .sheet-header .sub { font-size: 11px; margin: 2px 0 8px; }
+    .sheet-rule { border: none; border-top: 2px solid #000; margin: 0 0 10px; }
+
+    .ticket {
+      border: 1px solid #000;
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+    }
+
+    .ticket-top {
+      display: grid;
+      grid-template-columns: 1.15fr 1.05fr 1.15fr;
+      border-bottom: 1px solid #999;
+      padding: 6px 8px 8px;
+    }
+
+    .ticket-top .col { padding: 0 6px; min-width: 0; }
+
+    .lbl { font-size: 10px; margin: 0; }
+    .lbl-sub { font-size: 9px; color: #333; margin: 0 0 2px; }
+    .val { font-size: 11px; margin: 0; word-wrap: break-word; }
+    .val.strong {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .ticket-mid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      border-bottom: 1px solid #999;
+      padding: 6px 8px 8px;
+      align-items: start;
+    }
+
+    .route-block .lbl { margin-bottom: 2px; }
+    .route-text { font-weight: 700; font-size: 11.5px; margin: 0; line-height: 1.3; }
+
+    .seat-block {
+      text-align: right;
+      white-space: nowrap;
+      padding-left: 10px;
+      min-width: 52px;
+    }
+
+    .seat-block .lbl { margin-bottom: 2px; }
+    .seat-block .seat-num { font-weight: 700; font-size: 14px; margin: 0; }
+
+    .ticket-bot {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 0.85fr 1.2fr;
+      gap: 6px;
+      padding: 6px 8px 8px;
+      align-items: start;
+    }
+
+    .price-block { text-align: right; }
+    .price-main { font-weight: 700; font-size: 13px; margin: 0; }
+    .price-break {
+      font-size: 9px;
+      margin: 1px 0 0;
+      line-height: 1.25;
+      white-space: pre-line;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .mobile-tabs { display: flex; }
+      .panel {
+        position: static;
+        max-height: none;
+        border-right: none;
+        padding-top: 12px;
+        padding-bottom: calc(18px + var(--bar-h) + var(--safe-b));
+      }
+      .actions { width: 100%; left: 0; }
+      .preview-wrap {
+        padding: 12px 10px calc(16px + var(--bar-h) + var(--safe-b));
+      }
+      body.view-form .preview-wrap { display: none; }
+      body.view-preview .panel { display: none; }
+      .preview-scale {
+        width: 210mm;
+        transform: scale(var(--sheet-scale, 0.45));
+        margin-bottom: calc((297mm * (1 - var(--sheet-scale, 0.45))) * -1 + 8px);
+      }
+    }
+
+    @media (max-width: 380px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .mobile-tabs,
+      .panel,
+      .actions { display: none !important; }
+      .preview-wrap {
+        display: flex !important;
+        padding: 0;
+        margin: 0;
+      }
+      .preview-scale {
+        transform: none !important;
+        margin: 0 !important;
+        width: auto;
+      }
+      .sheet {
+        box-shadow: none;
+        width: auto;
+        min-height: auto;
+        padding: 8mm 10mm;
+        margin: 0;
+      }
+      .ticket { margin-bottom: 8mm; }
+      @page { size: A4; margin: 8mm; }
+    }
+  </style>
+</head>
+<body class="view-form">
+  <nav class="mobile-tabs" aria-label="Разделы">
+    <button type="button" class="active" id="tabForm">Заполнить</button>
+    <button type="button" id="tabPreview">Билет</button>
+  </nav>
+
+  <div class="app">
+    <aside class="panel">
+      <div class="panel-head">
+        <div>
+          <h1>Конструктор билета</h1>
+          <p class="hint">Выберите отправление, заполните пассажира и печатайте.</p>
+        </div>
+        <div class="badge-no" id="badgeNo">—</div>
+      </div>
+
+      <form id="form" autocomplete="off">
+        <div class="group">
+          <h2>Откуда отправление</h2>
+          <div class="route-choice">
+            <label class="choice">
+              <input type="radio" name="direction" value="minsk" checked />
+              Из Минска
+              <span class="sub">→ Варшава</span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="direction" value="warsaw" />
+              Из Варшавы
+              <span class="sub">→ Минск</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Пассажир</h2>
+          <div class="field">
+            <label for="passenger">Фамилия, имя</label>
+            <input id="passenger" name="passenger" placeholder="IVANOV IVAN" autocapitalize="characters" />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="seat">Место</label>
+              <input id="seat" name="seat" inputmode="numeric" value="10" />
+            </div>
+            <div class="field">
+              <label for="tariff">Тариф</label>
+              <select id="tariff" name="tariff">
+                <option value="Полный" selected>Полный</option>
+                <option value="Детский">Детский</option>
+                <option value="Льготный">Льготный</option>
+                <option value="Студенческий">Студенческий</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Рейс</h2>
+          <div class="row-2">
+            <div class="field">
+              <label for="depDate">Дата отправления</label>
+              <input id="depDate" name="depDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="depTime">Время</label>
+              <input id="depTime" name="depTime" type="time" value="08:30" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="arrTime">Время прибытия</label>
+              <input id="arrTime" name="arrTime" type="time" value="20:00" />
+            </div>
+            <div class="field">
+              <label for="tripNo">Рейс №</label>
+              <input id="tripNo" name="tripNo" inputmode="numeric" value="1" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="fromPlace">Откуда</label>
+            <textarea id="fromPlace" name="fromPlace"></textarea>
+          </div>
+          <div class="field">
+            <label for="toPlace">Куда</label>
+            <input id="toPlace" name="toPlace" />
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Продажа и цена</h2>
+          <div class="row-2">
+            <div class="field">
+              <label for="saleDate">Дата продажи</label>
+              <input id="saleDate" name="saleDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="saleTime">Время продажи</label>
+              <input id="saleTime" name="saleTime" type="time" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="ticketNo">Номер билета (уникальный)</label>
+            <div class="ticket-no-row">
+              <input id="ticketNo" name="ticketNo" readonly />
+              <button type="button" class="btn btn-secondary btn-icon" id="btnNewNo">Новый</button>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="price">Цена</label>
+              <input id="price" name="price" inputmode="decimal" value="35" />
+            </div>
+            <div class="field">
+              <label for="currency">Валюта</label>
+              <input id="currency" name="currency" value="PLN" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="priceBreak">Разбивка цены</label>
+            <textarea id="priceBreak" name="priceBreak">Netto PL: 23.51
+Vat 8%: 2.04
+Netto BY: 9.45</textarea>
+          </div>
+          <div class="field">
+            <label for="copies">Копий на листе</label>
+            <select id="copies" name="copies">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Статичные данные компании — потом зашьёте в код -->
+        <details class="company-block">
+          <summary>Данные компании (позже сделаем статичными)</summary>
+          <div class="field">
+            <label for="pageTitle">Заголовок</label>
+            <input id="pageTitle" name="pageTitle" value="Билет на автобус" />
+          </div>
+          <div class="field">
+            <label for="pageSub">Подзаголовок / сайт</label>
+            <input id="pageSub" name="pageSub" value="Продажа билетов через Интернет http://biletbus.pl/" />
+          </div>
+          <div class="field">
+            <label for="carrierName">Перевозчик</label>
+            <input id="carrierName" name="carrierName" value="" placeholder="Название перевозчика" />
+          </div>
+          <div class="field">
+            <label for="carrierAddress">Адрес перевозчика</label>
+            <input id="carrierAddress" name="carrierAddress" value="" placeholder="Адрес" />
+          </div>
+          <div class="field">
+            <label for="sellerName">Продавец</label>
+            <input id="sellerName" name="sellerName" value="" placeholder="Название продавца" />
+          </div>
+          <div class="field">
+            <label for="sellerAddress">Адрес продавца</label>
+            <input id="sellerAddress" name="sellerAddress" value="" placeholder="Адрес" />
+          </div>
+          <div class="field">
+            <label for="sellerTax">УНП / NIP</label>
+            <input id="sellerTax" name="sellerTax" value="" placeholder="УНП …" />
+          </div>
+        </details>
+      </form>
+    </aside>
+
+    <main class="preview-wrap">
+      <div class="preview-scale" id="previewScale">
+        <div class="sheet" id="sheet">
+          <div class="sheet-header">
+            <p class="title" data-bind="pageTitle">Билет на автобус</p>
+            <p class="sub" data-bind="pageSub"></p>
+          </div>
+          <hr class="sheet-rule" />
+          <div id="tickets"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn btn-print" id="btnPrint">Печать</button>
+    <button type="button" class="btn btn-secondary" id="btnNewTicket">Новый билет</button>
+  </div>
+
+  <template id="ticketTpl">
+    <div class="ticket">
+      <div class="ticket-top">
+        <div class="col">
+          <p class="lbl">Перевозчик:</p>
+          <p class="val" data-bind="carrierName"></p>
+          <p class="val" data-bind="carrierAddress"></p>
+          <p class="val">Рейс №<span data-bind="tripNo"></span></p>
+        </div>
+        <div class="col">
+          <p class="lbl">Пассажир:</p>
+          <p class="lbl-sub">(фамилия, имя)</p>
+          <p class="val strong" data-bind="passenger"></p>
+        </div>
+        <div class="col">
+          <p class="lbl">Продавец:</p>
+          <p class="val" data-bind="sellerName"></p>
+          <p class="val" data-bind="sellerAddress"></p>
+          <p class="val" data-bind="sellerTax"></p>
+        </div>
+      </div>
+      <div class="ticket-mid">
+        <div class="route-block">
+          <p class="lbl">Билет действителен на проезд:</p>
+          <p class="route-text" data-bind="routeLine"></p>
+        </div>
+        <div class="seat-block">
+          <p class="lbl">Место:</p>
+          <p class="seat-num" data-bind="seat"></p>
+        </div>
+      </div>
+      <div class="ticket-bot">
+        <div>
+          <p class="lbl">Дата продажи:</p>
+          <p class="val" data-bind="saleLine"></p>
+        </div>
+        <div>
+          <p class="lbl">Номер билета:</p>
+          <p class="val" data-bind="ticketNo"></p>
+        </div>
+        <div>
+          <p class="lbl">Тариф:</p>
+          <p class="val" data-bind="tariff"></p>
+        </div>
+        <div class="price-block">
+          <p class="lbl">Цена билета:</p>
+          <p class="price-main" data-bind="priceLine"></p>
+          <p class="price-break" data-bind="priceBreak"></p>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    /* Направления: потом можете поправить тексты станций под себя */
+    const ROUTES = {
+      minsk: {
+        fromPlace: "МИНСК Центральный автовокзал",
+        toPlace: "ВАРШАВА Dworzec Zachodni",
+        depTime: "08:30",
+        arrTime: "20:00",
+        tripNo: "1",
+      },
+      warsaw: {
+        fromPlace: "ВАРШАВА Dworzec Zachodni",
+        toPlace: "МИНСК Центральный автовокзал",
+        depTime: "09:00",
+        arrTime: "21:30",
+        tripNo: "2",
+      },
+    };
+
+    const TICKET_PREFIX = "WN";
+    const USED_KEY = "busTicketUsedNos_v1";
+    const COUNTER_KEY = "busTicketCounter_v1";
+
+    const form = document.getElementById("form");
+    const ticketsEl = document.getElementById("tickets");
+    const tpl = document.getElementById("ticketTpl");
+    const badgeNo = document.getElementById("badgeNo");
+    const previewScale = document.getElementById("previewScale");
+
+    function todayISO() {
+      const d = new Date();
+      return [
+        d.getFullYear(),
+        String(d.getMonth() + 1).padStart(2, "0"),
+        String(d.getDate()).padStart(2, "0"),
+      ].join("-");
+    }
+
+    function nowTime() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
+      return `${d}.${m}.${y}`;
+    }
+
+    function loadUsed() {
+      try {
+        const raw = localStorage.getItem(USED_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveUsed(set) {
+      const arr = [...set];
+      const trimmed = arr.length > 5000 ? arr.slice(arr.length - 5000) : arr;
+      localStorage.setItem(USED_KEY, JSON.stringify(trimmed));
+    }
+
+    function nextCounter() {
+      let n = Number(localStorage.getItem(COUNTER_KEY) || "0");
+      if (!Number.isFinite(n) || n < 0) n = 0;
+      n += 1;
+      localStorage.setItem(COUNTER_KEY, String(n));
+      return n;
+    }
+
+    function generateUniqueTicketNo(prefix = TICKET_PREFIX) {
+      const used = loadUsed();
+      const d = new Date();
+      const stamp =
+        String(d.getFullYear()).slice(-2) +
+        String(d.getMonth() + 1).padStart(2, "0") +
+        String(d.getDate()).padStart(2, "0");
+
+      let attempts = 0;
+      let no;
+      do {
+        const c = nextCounter();
+        const seq = String(c % 100000).padStart(5, "0");
+        no = `${prefix}${stamp}${seq}`;
+        attempts += 1;
+        if (attempts > 20) no = `${prefix}${stamp}${String(Date.now()).slice(-6)}`;
+      } while (used.has(no) && attempts < 30);
+
+      used.add(no);
+      saveUsed(used);
+      return no;
+    }
+
+    function setTicketNo(no) {
+      form.ticketNo.value = no;
+      badgeNo.textContent = no;
+    }
+
+    function assignNewNumber() {
+      setTicketNo(generateUniqueTicketNo());
+      render();
+    }
+
+    function selectedDirection() {
+      const el = form.querySelector('input[name="direction"]:checked');
+      return el ? el.value : "minsk";
+    }
+
+    function applyDirection(dir) {
+      const route = ROUTES[dir] || ROUTES.minsk;
+      form.fromPlace.value = route.fromPlace;
+      form.toPlace.value = route.toPlace;
+      form.depTime.value = route.depTime;
+      form.arrTime.value = route.arrTime;
+      form.tripNo.value = route.tripNo;
+      render();
+    }
+
+    function data() {
+      const f = form;
+      const dep = `${fmtDate(f.depDate.value)} ${f.depTime.value}`.trim();
+      const from = (f.fromPlace.value || "").replace(/\s+/g, " ").trim();
+      const arr = (f.arrTime.value || "").trim();
+      const to = (f.toPlace.value || "").replace(/\s+/g, " ").trim();
+      const routeLine = [dep, from, arr ? `- ${arr}` : "", to].filter(Boolean).join(" ");
+
+      return {
+        pageTitle: f.pageTitle.value,
+        pageSub: f.pageSub.value,
+        carrierName: f.carrierName.value,
+        carrierAddress: f.carrierAddress.value,
+        tripNo: f.tripNo.value,
+        passenger: f.passenger.value,
+        sellerName: f.sellerName.value,
+        sellerAddress: f.sellerAddress.value,
+        sellerTax: f.sellerTax.value,
+        routeLine,
+        seat: f.seat.value,
+        saleLine: `${fmtDate(f.saleDate.value)} ${f.saleTime.value}`.trim(),
+        ticketNo: f.ticketNo.value,
+        tariff: f.tariff.value,
+        priceLine: `${f.price.value} ${f.currency.value}`.trim(),
+        priceBreak: f.priceBreak.value,
+      };
+    }
+
+    function fill(root, values) {
+      root.querySelectorAll("[data-bind]").forEach((el) => {
+        el.textContent = values[el.getAttribute("data-bind")] ?? "";
+      });
+    }
+
+    function render() {
+      const values = data();
+      fill(document.querySelector(".sheet-header"), values);
+      badgeNo.textContent = values.ticketNo || "—";
+
+      const count = Math.max(1, Math.min(5, Number(form.copies.value) || 3));
+      ticketsEl.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const node = tpl.content.cloneNode(true);
+        fill(node, values);
+        ticketsEl.appendChild(node);
+      }
+      scalePreview();
+    }
+
+    function scalePreview() {
+      if (window.matchMedia("(min-width: 901px)").matches) {
+        previewScale.style.transform = "";
+        return;
+      }
+      const avail = Math.max(220, window.innerWidth - 20);
+      const scale = Math.min(1, avail / (210 * 3.7795275591));
+      previewScale.style.setProperty("--sheet-scale", String(scale));
+    }
+
+    function setMobileView(view) {
+      document.body.classList.toggle("view-form", view === "form");
+      document.body.classList.toggle("view-preview", view === "preview");
+      document.getElementById("tabForm").classList.toggle("active", view === "form");
+      document.getElementById("tabPreview").classList.toggle("active", view === "preview");
+      if (view === "preview") requestAnimationFrame(scalePreview);
+    }
+
+    function resetPassengerTicket() {
+      form.passenger.value = "";
+      form.seat.value = "";
+      form.saleDate.value = todayISO();
+      form.saleTime.value = nowTime();
+      assignNewNumber();
+      setMobileView("form");
+      form.passenger.focus();
+    }
+
+    form.depDate.value = todayISO();
+    form.saleDate.value = todayISO();
+    form.saleTime.value = nowTime();
+    applyDirection("minsk");
+    assignNewNumber();
+
+    form.addEventListener("input", render);
+    form.addEventListener("change", (e) => {
+      if (e.target && e.target.name === "direction") {
+        applyDirection(selectedDirection());
+        return;
+      }
+      render();
+    });
+
+    document.getElementById("btnNewNo").addEventListener("click", assignNewNumber);
+    document.getElementById("btnNewTicket").addEventListener("click", resetPassengerTicket);
+
+    document.getElementById("btnPrint").addEventListener("click", () => {
+      const used = loadUsed();
+      if (form.ticketNo.value) {
+        used.add(form.ticketNo.value);
+        saveUsed(used);
+      }
+      window.print();
+    });
+
+    window.addEventListener("afterprint", assignNewNumber);
+    document.getElementById("tabForm").addEventListener("click", () => setMobileView("form"));
+    document.getElementById("tabPreview").addEventListener("click", () => setMobileView("preview"));
+    window.addEventListener("resize", scalePreview);
+    render();
+  </script>
+</body>
+</html>
