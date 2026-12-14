@@ -581,10 +581,8 @@
             </div>
           </div>
           <div class="field">
-            <label for="priceBreak">Разбивка цены</label>
-            <textarea id="priceBreak" name="priceBreak">Netto PL: 23.51
-Vat 8%: 2.04
-Netto BY: 9.45</textarea>
+            <label for="priceBreak">Разбивка цены (НДС)</label>
+            <textarea id="priceBreak" name="priceBreak"></textarea>
           </div>
           <div class="field">
             <label for="copies">Копий на листе</label>
@@ -903,17 +901,53 @@ Netto BY: 9.45</textarea>
       form.passenger.focus();
     }
 
+    function parsePrice(raw) {
+      const n = Number(String(raw || "").replace(",", ".").replace(/\s/g, ""));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function fmtMoney(n) {
+      return n.toFixed(2);
+    }
+
+    /** Разбивка цены и НДС под выбранную валюту */
+    function updatePriceBreak() {
+      const total = parsePrice(form.price.value);
+      const cur = form.currency.value;
+
+      if (cur === "BYN") {
+        // Беларусь: НДС 20%
+        const netto = total / 1.2;
+        const vat = total - netto;
+        form.priceBreak.value = `Netto BY: ${fmtMoney(netto)}\nНДС 20%: ${fmtMoney(vat)}`;
+      } else {
+        // Польша: VAT 8% на перевозки
+        const netto = total / 1.08;
+        const vat = total - netto;
+        form.priceBreak.value = `Netto PL: ${fmtMoney(netto)}\nVat 8%: ${fmtMoney(vat)}`;
+      }
+    }
+
     form.depDate.value = todayISO();
     form.saleDate.value = todayISO();
     form.saleTime.value = nowTime();
     applyDirection("brest");
+    updatePriceBreak();
     assignNewNumber();
 
-    form.addEventListener("input", render);
+    form.addEventListener("input", (e) => {
+      if (e.target && (e.target.name === "price" || e.target.name === "currency")) {
+        updatePriceBreak();
+      }
+      render();
+    });
     form.addEventListener("change", (e) => {
       if (e.target && e.target.name === "direction") {
         applyDirection(selectedDirection());
         return;
+      }
+      if (e.target && (e.target.name === "price" || e.target.name === "currency")) {
+        updatePriceBreak();
       }
       render();
     });
